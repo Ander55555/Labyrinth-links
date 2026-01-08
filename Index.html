@@ -1,0 +1,1034 @@
+import React, { useState, useEffect } from 'react';
+import { 
+  BookOpen, 
+  Search, 
+  PlusCircle, 
+  LogOut, 
+  Link as LinkIcon, 
+  User, 
+  TrendingUp,
+  Library,
+  ExternalLink,
+  Trash2,
+  Lock,
+  Unlock,
+  RefreshCw,
+  CheckCircle,
+  XCircle,
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Image as ImageIcon
+} from 'lucide-react';
+
+// --- Configuration ---
+const SUPABASE_URL = 'https://frrymcgieanypgwnysoj.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZycnltY2dpZWFueXBnd255c29qIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njc1ODQzNDgsImV4cCI6MjA4MzE2MDM0OH0.mHuFc_euJgEvsos1WKSbwEVEp-WrWwBCP1Bdh2_HOxM';
+
+// --- Components ---
+
+const Auth = ({ supabase }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
+  const [error, setError] = useState(null);
+  const [message, setMessage] = useState(null);
+
+  const handleAuth = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+    setMessage(null);
+
+    try {
+      if (isSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+        });
+        if (error) throw error;
+        setMessage('Check your email for the confirmation link!');
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error) throw error;
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4">
+      <div className="bg-slate-800 p-8 rounded-2xl shadow-xl w-full max-w-md border border-slate-700">
+        <div className="text-center mb-8">
+          <div className="bg-blue-600 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+            <BookOpen className="text-white w-8 h-8" />
+          </div>
+          <h1 className="text-3xl font-bold text-white mb-2">StudyLink Market</h1>
+          <p className="text-slate-400">Trade knowledge, ace your exams.</p>
+        </div>
+
+        {error && (
+          <div className="bg-red-500/10 border border-red-500 text-red-500 p-3 rounded-lg mb-4 text-sm">
+            {error}
+          </div>
+        )}
+
+        {message && (
+          <div className="bg-green-500/10 border border-green-500 text-green-500 p-3 rounded-lg mb-4 text-sm">
+            {message}
+          </div>
+        )}
+
+        <form onSubmit={handleAuth} className="space-y-4">
+          <div>
+            <label className="block text-slate-300 text-sm font-medium mb-1">Email</label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              placeholder="student@school.edu"
+            />
+          </div>
+          <div>
+            <label className="block text-slate-300 text-sm font-medium mb-1">Password</label>
+            <input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-2 text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none transition-all"
+              placeholder="••••••••"
+            />
+          </div>
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 rounded-lg transition-colors flex items-center justify-center gap-2"
+          >
+            {loading ? 'Processing...' : (isSignUp ? 'Create Account' : 'Sign In')}
+          </button>
+        </form>
+
+        <div className="mt-6 text-center">
+          <button
+            onClick={() => setIsSignUp(!isSignUp)}
+            className="text-slate-400 hover:text-white text-sm transition-colors"
+          >
+            {isSignUp ? 'Already have an account? Sign In' : "Don't have an account? Sign Up"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Navbar = ({ supabase, session, onViewChange, currentView, incomingTradeCount }) => {
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  return (
+    <nav className="bg-slate-800 border-b border-slate-700 sticky top-0 z-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => onViewChange('marketplace')}>
+            <div className="bg-blue-600 p-2 rounded-lg">
+              <BookOpen className="text-white w-5 h-5" />
+            </div>
+            <span className="text-white font-bold text-lg hidden sm:block">StudyLink Market</span>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-4 overflow-x-auto no-scrollbar">
+            <button
+              onClick={() => onViewChange('marketplace')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors whitespace-nowrap ${
+                currentView === 'marketplace' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <TrendingUp className="w-4 h-4" />
+              <span className="hidden sm:inline">Marketplace</span>
+            </button>
+            
+            <button
+              onClick={() => onViewChange('trades')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors whitespace-nowrap relative ${
+                currentView === 'trades' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <RefreshCw className="w-4 h-4" />
+              <span className="hidden sm:inline">Trades</span>
+              {incomingTradeCount > 0 && (
+                <span className="absolute -top-1 -right-1 bg-red-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+                  {incomingTradeCount}
+                </span>
+              )}
+            </button>
+
+            <button
+              onClick={() => onViewChange('library')}
+              className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-colors whitespace-nowrap ${
+                currentView === 'library' ? 'bg-slate-700 text-white' : 'text-slate-400 hover:text-white'
+              }`}
+            >
+              <Library className="w-4 h-4" />
+              <span className="hidden sm:inline">My Links</span>
+            </button>
+
+            <button
+              onClick={() => onViewChange('create')}
+              className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg flex items-center gap-2 transition-colors font-medium text-sm whitespace-nowrap"
+            >
+              <PlusCircle className="w-4 h-4" />
+              <span>Post</span>
+            </button>
+
+            <div className="h-6 w-px bg-slate-700 mx-1"></div>
+
+            <div className="flex items-center gap-3">
+              <button
+                onClick={handleLogout}
+                className="text-slate-400 hover:text-red-400 transition-colors p-2 rounded-lg hover:bg-slate-700"
+                title="Sign Out"
+              >
+                <LogOut className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+};
+
+const LinkCard = ({ link, currentUserId, onDelete, unlockedLinkIds, onTradeRequest }) => {
+  const isOwner = link.user_id === currentUserId;
+  const isLocked = link.is_trade_only && !isOwner && !unlockedLinkIds.has(link.id);
+  const isPrivate = link.is_private;
+
+  return (
+    <div className={`rounded-xl p-5 border transition-all hover:shadow-lg group relative flex flex-col h-full ${
+      isLocked 
+        ? 'bg-slate-800/50 border-slate-700 border-dashed' 
+        : isPrivate
+        ? 'bg-slate-800 border-slate-600'
+        : 'bg-slate-800 border-slate-700'
+    }`}>
+      {/* Top Icons */}
+      <div className="absolute top-3 right-3 flex gap-2">
+        {isPrivate && (
+          <div className="text-slate-400" title="Private - Only you can see this">
+            <EyeOff className="w-5 h-5" />
+          </div>
+        )}
+        {isLocked && !isPrivate && (
+          <div className="text-amber-500" title="Trade Only">
+            <Lock className="w-5 h-5" />
+          </div>
+        )}
+        {!isLocked && link.is_trade_only && !isPrivate && (
+          <div className="text-green-500" title="Unlocked via Trade">
+            <Unlock className="w-5 h-5" />
+          </div>
+        )}
+      </div>
+
+      <div className="flex justify-between items-start mb-3">
+        <div className={`text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wide ${
+          isLocked ? 'bg-amber-500/10 text-amber-500' : 'bg-slate-900/50 text-blue-400'
+        }`}>
+          {link.category || 'General'}
+        </div>
+        {isOwner && (
+          <button 
+            onClick={() => onDelete(link.id)}
+            className="text-slate-500 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+            title="Delete your link"
+          >
+            <Trash2 className="w-4 h-4" />
+          </button>
+        )}
+      </div>
+
+      <h3 className={`font-bold text-lg mb-2 line-clamp-1 transition-colors ${
+        isLocked ? 'text-slate-400' : 'text-white group-hover:text-blue-400'
+      }`}>
+        {link.title}
+      </h3>
+      
+      <p className="text-slate-400 text-sm mb-4 line-clamp-2 flex-grow">
+        {link.description || 'No description provided.'}
+      </p>
+
+      {/* Preview Image for Locked/Public Links */}
+      {link.preview_image && (
+        <div className="mb-4 relative rounded-lg overflow-hidden h-24 bg-slate-900 border border-slate-700">
+           <img src={link.preview_image} alt="Preview" className="w-full h-full object-cover opacity-80" />
+           {isLocked && (
+             <div className="absolute inset-0 flex items-center justify-center bg-black/40">
+               <span className="text-xs font-bold text-white bg-black/50 px-2 py-1 rounded">Preview</span>
+             </div>
+           )}
+        </div>
+      )}
+
+      <div className="flex items-center justify-between mt-auto pt-4 border-t border-slate-700/50">
+        <div className="flex items-center gap-2 text-slate-500 text-xs">
+          <User className="w-3 h-3" />
+          <span className="truncate max-w-[100px]">{link.email?.split('@')[0] || 'Anonymous'}</span>
+        </div>
+        
+        {isPrivate ? (
+          <div className="flex items-center gap-2 text-slate-400 bg-slate-900/50 px-4 py-2 rounded-lg text-sm font-medium cursor-default">
+            <span>Private</span>
+            <EyeOff className="w-3 h-3" />
+          </div>
+        ) : isLocked ? (
+           <button 
+           onClick={() => onTradeRequest(link)}
+           className="flex items-center gap-2 text-slate-900 bg-amber-500 hover:bg-amber-400 px-4 py-2 rounded-lg text-sm font-bold transition-colors"
+         >
+           <RefreshCw className="w-3 h-3" />
+           <span>Trade</span>
+         </button>
+        ) : (
+          <a 
+            href={link.url} 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 text-white bg-slate-700 hover:bg-slate-600 px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          >
+            <span>Open</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
+        )}
+      </div>
+    </div>
+  );
+};
+
+const TradeModal = ({ isOpen, onClose, targetLink, myLinks, onSubmit }) => {
+  const [selectedLinkId, setSelectedLinkId] = useState('');
+
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+      <div className="bg-slate-800 rounded-2xl max-w-md w-full p-6 border border-slate-700 shadow-2xl overflow-y-auto max-h-[90vh]">
+        <h3 className="text-xl font-bold text-white mb-2">Propose Trade</h3>
+        <p className="text-slate-400 text-sm mb-4">
+          To unlock <span className="text-blue-400 font-semibold">{targetLink?.title}</span>, you must offer one of your own links in exchange.
+        </p>
+
+        {targetLink?.preview_image && (
+          <div className="mb-6 bg-slate-900 rounded-xl p-3 border border-slate-700">
+            <p className="text-xs text-slate-400 font-semibold uppercase mb-2 flex items-center gap-2">
+              <Eye className="w-3 h-3" /> Content Preview
+            </p>
+            <div className="rounded-lg overflow-hidden border border-slate-700">
+              <img 
+                src={targetLink.preview_image} 
+                alt="Content Preview" 
+                className="w-full h-auto max-h-48 object-cover"
+              />
+            </div>
+            <p className="text-[10px] text-slate-500 mt-2 text-center">Use this preview to verify the link works before trading.</p>
+          </div>
+        )}
+
+        <div className="mb-6">
+          <label className="block text-slate-300 text-sm font-medium mb-2">Select a link to offer:</label>
+          <select 
+            className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 outline-none"
+            value={selectedLinkId}
+            onChange={(e) => setSelectedLinkId(e.target.value)}
+          >
+            <option value="">-- Choose a link --</option>
+            {myLinks.map(link => (
+              <option key={link.id} value={link.id}>{link.title}</option>
+            ))}
+          </select>
+          {myLinks.length === 0 && (
+            <p className="text-red-400 text-xs mt-2">You don't have any links to trade! Post some links first.</p>
+          )}
+        </div>
+
+        <div className="flex gap-3 justify-end">
+          <button 
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg text-slate-400 hover:text-white transition-colors"
+          >
+            Cancel
+          </button>
+          <button 
+            disabled={!selectedLinkId}
+            onClick={() => onSubmit(selectedLinkId)}
+            className="bg-amber-500 hover:bg-amber-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-900 font-bold px-6 py-2 rounded-lg transition-colors"
+          >
+            Send Offer
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const TradesDashboard = ({ supabase, session }) => {
+  const [incoming, setIncoming] = useState([]);
+  const [outgoing, setOutgoing] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Helper to fetch details for trade items
+  const fetchTradeDetails = async () => {
+    setLoading(true);
+    // 1. Fetch trades
+    const { data: trades, error } = await supabase
+      .from('link_trades')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (error || !trades) {
+      setLoading(false);
+      return;
+    }
+
+    // 2. Separate into incoming/outgoing
+    const myIncoming = trades.filter(t => t.owner_id === session.user.id);
+    const myOutgoing = trades.filter(t => t.requester_id === session.user.id);
+
+    // 3. Collect all Link IDs needed
+    const allLinkIds = new Set([
+        ...myIncoming.map(t => t.requested_link_id),
+        ...myIncoming.map(t => t.offered_link_id),
+        ...myOutgoing.map(t => t.requested_link_id),
+        ...myOutgoing.map(t => t.offered_link_id)
+    ]);
+
+    // 4. Fetch Link Titles
+    const { data: links } = await supabase
+      .from('study_links')
+      .select('id, title, url')
+      .in('id', Array.from(allLinkIds));
+    
+    const linkMap = {};
+    links?.forEach(l => linkMap[l.id] = l);
+
+    // 5. Attach details
+    const enrich = (trade) => ({
+      ...trade,
+      requested: linkMap[trade.requested_link_id],
+      offered: linkMap[trade.offered_link_id]
+    });
+
+    setIncoming(myIncoming.map(enrich));
+    setOutgoing(myOutgoing.map(enrich));
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    fetchTradeDetails();
+  }, []);
+
+  const handleAction = async (tradeId, action) => {
+    const { error } = await supabase
+      .from('link_trades')
+      .update({ status: action }) // 'accepted' or 'rejected'
+      .eq('id', tradeId);
+    
+    if (!error) fetchTradeDetails();
+  };
+
+  if (loading) return <div className="text-center py-10 text-slate-400">Loading trades...</div>;
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 py-8">
+      <div className="grid md:grid-cols-2 gap-8">
+        {/* Incoming Section */}
+        <div>
+          <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-blue-500"></div>
+            Incoming Requests
+          </h2>
+          <div className="space-y-4">
+            {incoming.length === 0 && <p className="text-slate-500 text-sm">No incoming trade requests.</p>}
+            {incoming.map(trade => (
+              <div key={trade.id} className="bg-slate-800 border border-slate-700 rounded-lg p-4">
+                <div className="flex justify-between items-start mb-2">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded uppercase ${
+                    trade.status === 'pending' ? 'bg-amber-500/20 text-amber-500' : 
+                    trade.status === 'accepted' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
+                  }`}>{trade.status}</span>
+                  <span className="text-xs text-slate-500">{new Date(trade.created_at).toLocaleDateString()}</span>
+                </div>
+                <p className="text-sm text-slate-300 mb-3">
+                  <span className="text-white font-medium">{trade.requester_email || 'Someone'}</span> wants your <span className="text-blue-400">"{trade.requested?.title}"</span>
+                </p>
+                <div className="bg-slate-900/50 p-3 rounded border border-slate-700/50 mb-3">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">They Offer:</p>
+                  <div className="flex items-center gap-2">
+                    <LinkIcon className="w-3 h-3 text-slate-400" />
+                    <a href={trade.offered?.url} target="_blank" className="text-sm text-blue-400 hover:underline truncate">
+                      {trade.offered?.title || 'Unknown Link'}
+                    </a>
+                  </div>
+                </div>
+                {trade.status === 'pending' && (
+                  <div className="flex gap-2 mt-2">
+                    <button 
+                      onClick={() => handleAction(trade.id, 'accepted')}
+                      className="flex-1 bg-green-600 hover:bg-green-500 text-white text-xs font-bold py-2 rounded transition-colors"
+                    >
+                      Accept
+                    </button>
+                    <button 
+                      onClick={() => handleAction(trade.id, 'rejected')}
+                      className="flex-1 bg-slate-700 hover:bg-slate-600 text-slate-300 text-xs font-bold py-2 rounded transition-colors"
+                    >
+                      Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Outgoing Section */}
+        <div>
+          <h2 className="text-xl font-bold text-white mb-4 flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-amber-500"></div>
+            My Offers
+          </h2>
+          <div className="space-y-4">
+            {outgoing.length === 0 && <p className="text-slate-500 text-sm">You haven't made any offers yet.</p>}
+            {outgoing.map(trade => (
+              <div key={trade.id} className="bg-slate-800 border border-slate-700 rounded-lg p-4 opacity-90">
+                <div className="flex justify-between items-start mb-2">
+                  <span className={`text-xs font-bold px-2 py-0.5 rounded uppercase ${
+                    trade.status === 'pending' ? 'bg-amber-500/20 text-amber-500' : 
+                    trade.status === 'accepted' ? 'bg-green-500/20 text-green-500' : 'bg-red-500/20 text-red-500'
+                  }`}>{trade.status}</span>
+                </div>
+                <p className="text-sm text-slate-300 mb-3">
+                  You requested <span className="text-blue-400">"{trade.requested?.title}"</span>
+                </p>
+                <div className="bg-slate-900/50 p-3 rounded border border-slate-700/50">
+                  <p className="text-xs text-slate-500 uppercase font-bold mb-1">You Offered:</p>
+                  <p className="text-sm text-slate-300 truncate">{trade.offered?.title}</p>
+                </div>
+                {trade.status === 'accepted' && (
+                   <div className="mt-3 pt-3 border-t border-slate-700/50">
+                     <p className="text-xs text-green-500 font-bold mb-1 flex items-center gap-1">
+                       <CheckCircle className="w-3 h-3" /> Trade Accepted!
+                     </p>
+                     <a 
+                       href={trade.requested?.url} 
+                       target="_blank"
+                       className="block w-full text-center bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 text-xs font-bold py-2 rounded border border-blue-500/30 transition-colors"
+                     >
+                       Access Link Now
+                     </a>
+                   </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Feed = ({ supabase, session, filter, unlockedLinkIds, onTradeRequest }) => {
+  const [links, setLinks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('All');
+
+  const fetchLinks = async () => {
+    setLoading(true);
+    let query = supabase
+      .from('study_links')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    // Filter Logic
+    if (filter === 'library') {
+      // Show ONLY my links (Public, Private, and Trade)
+      query = query.eq('user_id', session.user.id);
+    } else {
+      // Show Marketplace links: MUST NOT be private
+      query = query.eq('is_private', false);
+    }
+
+    const { data, error } = await query;
+    if (!error && data) {
+      setLinks(data);
+    }
+    setLoading(false);
+  };
+
+  const deleteLink = async (id) => {
+    if (!confirm("Are you sure you want to delete this link?")) return;
+    const { error } = await supabase.from('study_links').delete().eq('id', id);
+    if (!error) {
+      setLinks(links.filter(l => l.id !== id));
+    }
+  };
+
+  useEffect(() => {
+    fetchLinks();
+  }, [filter]);
+
+  const categories = ['Gn-math', 'Void-Network', 'Labyrinth', 'Tuff-Games', 'Other'];
+
+  const filteredLinks = links.filter(link => {
+    const matchesSearch = (link.title + link.description || '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesCategory = selectedCategory === 'All' || link.category === selectedCategory;
+    return matchesSearch && matchesCategory;
+  });
+
+  return (
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+        <div>
+          <h2 className="text-2xl font-bold text-white">
+            {filter === 'library' ? 'My Study Library' : 'Marketplace'}
+          </h2>
+          <p className="text-slate-400 text-sm mt-1">
+            {filter === 'library' 
+              ? 'Manage your personal and traded links.' 
+              : 'Discover resources. Private links are hidden from this view.'}
+          </p>
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+            <input
+              type="text"
+              placeholder="Search links..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="bg-slate-800 border border-slate-700 text-white pl-10 pr-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none w-full sm:w-64"
+            />
+          </div>
+          <select
+            value={selectedCategory}
+            onChange={(e) => setSelectedCategory(e.target.value)}
+            className="bg-slate-800 border border-slate-700 text-white px-4 py-2 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none cursor-pointer"
+          >
+            {categories.map(c => <option key={c} value={c}>{c}</option>)}
+          </select>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-20">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+        </div>
+      ) : filteredLinks.length === 0 ? (
+        <div className="text-center py-20 bg-slate-800/50 rounded-2xl border border-slate-700 border-dashed">
+          <div className="bg-slate-800 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Search className="text-slate-500 w-8 h-8" />
+          </div>
+          <h3 className="text-lg font-medium text-white mb-1">No links found</h3>
+          <p className="text-slate-400 mb-6">Try adjusting your search or add a new link.</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredLinks.map(link => (
+            <LinkCard 
+              key={link.id} 
+              link={link} 
+              currentUserId={session.user.id} 
+              onDelete={deleteLink}
+              unlockedLinkIds={unlockedLinkIds}
+              onTradeRequest={onTradeRequest}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+const CreateLinkForm = ({ supabase, session, onSuccess }) => {
+  const [loading, setLoading] = useState(false);
+  const [visibility, setVisibility] = useState('public'); // public, trade, private
+  const [formData, setFormData] = useState({
+    title: '',
+    url: '',
+    description: '',
+    category: 'Other',
+    preview_image: ''
+  });
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const { error } = await supabase.from('study_links').insert([
+        {
+          title: formData.title,
+          url: formData.url,
+          description: formData.description,
+          category: formData.category,
+          preview_image: formData.preview_image,
+          is_trade_only: visibility === 'trade',
+          is_private: visibility === 'private',
+          user_id: session.user.id,
+          email: session.user.email
+        }
+      ]);
+
+      if (error) throw error;
+      onSuccess();
+    } catch (error) {
+      alert('Error creating link: ' + error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="max-w-2xl mx-auto px-4 py-12">
+      <div className="bg-slate-800 rounded-2xl shadow-xl border border-slate-700 overflow-hidden">
+        <div className="p-6 border-b border-slate-700">
+          <h2 className="text-xl font-bold text-white flex items-center gap-2">
+            <PlusCircle className="text-blue-500" />
+            Publish New Resource
+          </h2>
+        </div>
+        
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          <div>
+            <label className="block text-slate-300 text-sm font-medium mb-2">Link Title</label>
+            <input
+              type="text"
+              required
+              placeholder="e.g., Advanced Calculus Notes 2024"
+              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 outline-none"
+              value={formData.title}
+              onChange={e => setFormData({...formData, title: e.target.value})}
+            />
+          </div>
+
+          <div>
+            <label className="block text-slate-300 text-sm font-medium mb-2">URL</label>
+            <div className="relative">
+              <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-4 h-4" />
+              <input
+                type="url"
+                required
+                placeholder="https://docs.google.com/..."
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-10 pr-4 py-3 text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                value={formData.url}
+                onChange={e => setFormData({...formData, url: e.target.value})}
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-slate-300 text-sm font-medium mb-2">Category</label>
+              <select
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                value={formData.category}
+                onChange={e => setFormData({...formData, category: e.target.value})}
+              >
+                <option>Math</option>
+                <option>Science</option>
+                <option>History</option>
+                <option>Coding</option>
+                <option>Languages</option>
+                <option>Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 text-sm font-medium mb-2">Description</label>
+            <textarea
+              required
+              rows="3"
+              placeholder="Briefly describe what this link is about..."
+              className="w-full bg-slate-900 border border-slate-700 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-blue-500 outline-none resize-none"
+              value={formData.description}
+              onChange={e => setFormData({...formData, description: e.target.value})}
+            ></textarea>
+          </div>
+
+          <div>
+            <label className="block text-slate-300 text-sm font-medium mb-2">Preview Image URL (Optional)</label>
+            <div className="relative">
+              <ImageIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-500 w-4 h-4" />
+              <input
+                type="url"
+                placeholder="https://imgur.com/image.png"
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg pl-10 pr-4 py-3 text-white focus:ring-2 focus:ring-blue-500 outline-none"
+                value={formData.preview_image}
+                onChange={e => setFormData({...formData, preview_image: e.target.value})}
+              />
+            </div>
+            <p className="text-xs text-slate-500 mt-2">
+              Add a direct link to a screenshot (e.g., Imgur) so others can verify the notes before trading.
+            </p>
+          </div>
+
+          <div className="bg-slate-900/50 p-4 rounded-lg border border-slate-700">
+            <label className="block text-slate-300 text-sm font-medium mb-3">Visibility</label>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <label className={`flex-1 relative border rounded-lg p-3 cursor-pointer transition-all ${
+                visibility === 'public' ? 'border-blue-500 bg-blue-500/10' : 'border-slate-700 hover:border-slate-600'
+              }`}>
+                <input 
+                  type="radio" 
+                  name="vis" 
+                  className="sr-only" 
+                  checked={visibility === 'public'} 
+                  onChange={() => setVisibility('public')} 
+                />
+                <div className="flex items-center gap-2 mb-1">
+                  <ExternalLink className={`w-4 h-4 ${visibility === 'public' ? 'text-blue-400' : 'text-slate-400'}`} />
+                  <span className={`font-bold text-sm ${visibility === 'public' ? 'text-white' : 'text-slate-300'}`}>Public</span>
+                </div>
+                <p className="text-xs text-slate-500">Visible to everyone in the marketplace. URL is open.</p>
+              </label>
+
+              <label className={`flex-1 relative border rounded-lg p-3 cursor-pointer transition-all ${
+                visibility === 'trade' ? 'border-amber-500 bg-amber-500/10' : 'border-slate-700 hover:border-slate-600'
+              }`}>
+                <input 
+                  type="radio" 
+                  name="vis" 
+                  className="sr-only" 
+                  checked={visibility === 'trade'} 
+                  onChange={() => setVisibility('trade')} 
+                />
+                <div className="flex items-center gap-2 mb-1">
+                  <Lock className={`w-4 h-4 ${visibility === 'trade' ? 'text-amber-400' : 'text-slate-400'}`} />
+                  <span className={`font-bold text-sm ${visibility === 'trade' ? 'text-white' : 'text-slate-300'}`}>Trade Only</span>
+                </div>
+                <p className="text-xs text-slate-500">Visible in marketplace, but URL is hidden until you accept a trade.</p>
+              </label>
+
+              <label className={`flex-1 relative border rounded-lg p-3 cursor-pointer transition-all ${
+                visibility === 'private' ? 'border-slate-400 bg-slate-400/10' : 'border-slate-700 hover:border-slate-600'
+              }`}>
+                <input 
+                  type="radio" 
+                  name="vis" 
+                  className="sr-only" 
+                  checked={visibility === 'private'} 
+                  onChange={() => setVisibility('private')} 
+                />
+                <div className="flex items-center gap-2 mb-1">
+                  <EyeOff className={`w-4 h-4 ${visibility === 'private' ? 'text-slate-300' : 'text-slate-400'}`} />
+                  <span className={`font-bold text-sm ${visibility === 'private' ? 'text-white' : 'text-slate-300'}`}>Private</span>
+                </div>
+                <p className="text-xs text-slate-500">Hidden from marketplace. Only you can see it in "My Links".</p>
+              </label>
+            </div>
+          </div>
+
+          <div className="pt-4">
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-lg transition-colors shadow-lg shadow-blue-900/20"
+            >
+              {loading ? 'Publishing...' : 'Publish Link'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+const App = () => {
+  const [supabase, setSupabase] = useState(null);
+  const [session, setSession] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [view, setView] = useState('marketplace'); // marketplace, library, create, trades
+  const [unlockedLinkIds, setUnlockedLinkIds] = useState(new Set());
+  const [incomingTradeCount, setIncomingTradeCount] = useState(0);
+
+  // Trade Modal State
+  const [isTradeModalOpen, setIsTradeModalOpen] = useState(false);
+  const [tradeTargetLink, setTradeTargetLink] = useState(null);
+  const [myLinks, setMyLinks] = useState([]);
+
+  // Load Supabase Client
+  useEffect(() => {
+    const initSupabase = () => {
+      const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      setSupabase(client);
+    };
+
+    if (window.supabase) {
+      initSupabase();
+    } else {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js';
+      script.onload = initSupabase;
+      document.head.appendChild(script);
+    }
+  }, []);
+
+  // Check Auth Session
+  useEffect(() => {
+    if (!supabase) return;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setLoading(false);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+
+    return () => subscription.unsubscribe();
+  }, [supabase]);
+
+  // Load User Data (Accepted Trades, Own Links)
+  useEffect(() => {
+    if (!supabase || !session) return;
+
+    const loadUserData = async () => {
+      // 1. Fetch Accepted Trades (to unlock links)
+      const { data: acceptedTrades } = await supabase
+        .from('link_trades')
+        .select('requested_link_id')
+        .eq('requester_id', session.user.id)
+        .eq('status', 'accepted');
+      
+      if (acceptedTrades) {
+        setUnlockedLinkIds(new Set(acceptedTrades.map(t => t.requested_link_id)));
+      }
+
+      // 2. Fetch Incoming Requests Count
+      const { data: incomingTrades } = await supabase
+        .from('link_trades')
+        .select('id')
+        .eq('owner_id', session.user.id)
+        .eq('status', 'pending');
+      
+      if (incomingTrades) {
+        setIncomingTradeCount(incomingTrades.length);
+      }
+
+      // 3. Fetch My Links (for trading)
+      const { data: links } = await supabase
+        .from('study_links')
+        .select('id, title')
+        .eq('user_id', session.user.id);
+      
+      if (links) {
+        setMyLinks(links);
+      }
+    };
+
+    loadUserData();
+    // Refresh interval for notifications
+    const interval = setInterval(loadUserData, 10000);
+    return () => clearInterval(interval);
+
+  }, [supabase, session]);
+
+  const handleTradeRequest = (link) => {
+    setTradeTargetLink(link);
+    setIsTradeModalOpen(true);
+  };
+
+  const submitTradeOffer = async (offeredLinkId) => {
+    if (!tradeTargetLink) return;
+
+    try {
+      const { error } = await supabase.from('link_trades').insert({
+        requester_id: session.user.id,
+        owner_id: tradeTargetLink.user_id,
+        requested_link_id: tradeTargetLink.id,
+        offered_link_id: offeredLinkId,
+        requester_email: session.user.email
+      });
+
+      if (error) throw error;
+      
+      alert('Trade offer sent! Check the "Trades" tab for status updates.');
+      setIsTradeModalOpen(false);
+    } catch (err) {
+      alert('Failed to send trade: ' + err.message);
+    }
+  };
+
+  if (loading || !supabase) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <Auth supabase={supabase} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-slate-100 font-sans">
+      <Navbar 
+        supabase={supabase} 
+        session={session} 
+        onViewChange={setView} 
+        currentView={view} 
+        incomingTradeCount={incomingTradeCount}
+      />
+      
+      <main>
+        {view === 'marketplace' && (
+          <Feed 
+            supabase={supabase} 
+            session={session} 
+            filter="all" 
+            unlockedLinkIds={unlockedLinkIds}
+            onTradeRequest={handleTradeRequest}
+          />
+        )}
+        {view === 'library' && (
+          <Feed 
+            supabase={supabase} 
+            session={session} 
+            filter="library" 
+            unlockedLinkIds={unlockedLinkIds}
+            onTradeRequest={handleTradeRequest}
+          />
+        )}
+        {view === 'trades' && <TradesDashboard supabase={supabase} session={session} />}
+        {view === 'create' && <CreateLinkForm supabase={supabase} session={session} onSuccess={() => setView('marketplace')} />}
+      </main>
+
+      <TradeModal 
+        isOpen={isTradeModalOpen}
+        onClose={() => setIsTradeModalOpen(false)}
+        targetLink={tradeTargetLink}
+        myLinks={myLinks}
+        onSubmit={submitTradeOffer}
+      />
+    </div>
+  );
+};
+
+export default App;
