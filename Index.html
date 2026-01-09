@@ -588,7 +588,7 @@ const Feed = ({ supabase, session, filter, unlockedLinkIds, onTradeRequest }) =>
     fetchLinks();
   }, [filter]);
 
-  const categories = ['Gn-math', 'Void-Network', 'Labyrinth', 'Tuff-Games', 'Other'];
+  const categories = ['Gn-math', 'Void-Network', 'Labyrinth', 'Tuff-Games', 'Duckmath', 'Other'];
 
   const filteredLinks = links.filter(link => {
     const matchesSearch = (link.title + link.description || '').toLowerCase().includes(searchTerm.toLowerCase());
@@ -746,11 +746,11 @@ const CreateLinkForm = ({ supabase, session, onSuccess }) => {
                 value={formData.category}
                 onChange={e => setFormData({...formData, category: e.target.value})}
               >
-                <option>Math</option>
-                <option>Science</option>
-                <option>History</option>
-                <option>Coding</option>
-                <option>Languages</option>
+                <option>Gn-math</option>
+                <option>Void-Network</option>
+                <option>Labyrinth</option>
+                <option>Tuff-Games</option>
+                <option>Duckmath</option>
                 <option>Other</option>
               </select>
             </div>
